@@ -1,0 +1,24 @@
+Crie uma calculadora digital completa, moderna e fácil de usar, com design responsivo para computadores, tablets e celulares.
+A calculadora deve conter:
+- Uma tela de exibição para mostrar os números digitados, as operações e o resultado.
+- Botões numéricos de 0 a 9.
+- Botões para as operações de adição, subtração, multiplicação e divisão.
+- Botão de igualdade para calcular o resultado.
+- Botão “C” para limpar toda a operação.
+- Botão “CE” para apagar apenas o número atual.
+- Botão de apagar o último caractere digitado.
+- Botão para inserir números decimais.
+- Botão para alterar o número entre positivo e negativo.
+- Botão de porcentagem.
+A calculadora deve respeitar a ordem correta das operações matemáticas e permitir a realização de cálculos contínuos, como 10 + 5 × 2. O resultado deve ser exibido de forma clara, sem erros de arredondamento desnecessários.
+Quando o usuário tentar dividir um número por zero, exiba uma mensagem informando que essa operação não é permitida. Também deve haver mensagens claras para operações inválidas.
+Utilize um visual moderno, com cores harmoniosas, botões grandes, boa organização e contraste suficiente para facilitar a leitura. Diferencie visualmente os botões numéricos, operadores e o botão de resultado.
+Inclua também:
+- Animações suaves ao pressionar os botões.
+- Suporte ao teclado do computador.
+- Layout adaptado para telas pequenas.
+- Histórico das últimas operações realizadas.
+- Botão para apagar o histórico.
+- Modo claro e modo escuro.
+- Formatação adequada de números grandes.
+A interface deve ser intuitiva, rápida e acessível. Todos os botões precisam funcionar corretamente, e o projeto deve estar pronto para ser utilizado por qualquer pessoa, sem necessidade de configurações adicionais.
