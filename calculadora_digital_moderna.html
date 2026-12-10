@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Digital Moderna</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter e JetBrains Mono para alinhamento tabular numérico -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos customizados para micro-interações, barras de rolagem e acessibilidade */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Animação tátil de pressionamento (via clique ou teclado) */
+        .calc-btn {
+            transition: transform 0.08s cubic-bezier(0.2, 0, 0, 1), 
+                        background-color 0.15s ease, 
+                        box-shadow 0.15s ease,
+                        border-color 0.15s ease;
+            user-select: none;
+        }
+
+        .calc-btn:active,
+        .calc-btn.is-pressed {
+            transform: scale(0.94);
+        }
+
+        /* Foco acessível visível */
+        .calc-btn:focus-visible {
+            outline: 2px solid #6366f1;
+            outline-offset: 2px;
+        }
+
+        /* Barra de rolagem discreta para histórico e expressão */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.35);
+            border-radius: 9999px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(156, 163, 175, 0.55);
+        }
+
+        /* Efeito Glassmorphism suave */
+        .glass-panel {
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 flex flex-col items-center justify-center p-3 sm:p-6">
+
+    <!-- Container Principal -->
+    <main class="w-full max-w-4xl mx-auto flex flex-col gap-4">
+        
+        <!-- Cabeçalho Superior: Título, Atalhos e Alternador de Tema -->
+        <header class="flex items-center justify-between px-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/20">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="4" y="2" width="16" height="20" rx="2"/>
+                        <line x1="8" y1="6" x2="16" y2="6"/>
+                        <line x1="16" y1="14" x2="16" y2="18"/>
+                        <path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/>
+                        <path d="M12 14h.01"/><path d="M8 14h.01"/>
+                        <path d="M12 18h.01"/><path d="M8 18h.01"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-800 dark:text-slate-100 leading-none">
+                        Calculadora
+                    </h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5 hidden sm:block">
+                        Precedência matemática &bull; Suporte ao teclado
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <!-- Botão de Histórico Mobile (visível apenas em telas menores que lg) -->
+                <button id="mobile-history-toggle" 
+                        type="button"
+                        aria-expanded="false"
+                        aria-controls="history-panel"
+                        class="lg:hidden flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                    </svg>
+                    <span>Histórico</span>
+                    <span id="mobile-history-badge" class="hidden ml-0.5 px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">0</span>
+                </button>
+
+                <!-- Botão Alternador de Tema (Claro / Escuro) -->
+                <button id="theme-toggle" 
+                        type="button" 
+                        aria-label="Alternar entre modo claro e modo escuro"
+                        title="Alternar tema"
+                        class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 shadow-sm hover:bg-slate-50 dark:hover:bg-slate-800 transition focus-visible:outline-indigo-500">
+                    <!-- Ícone Sol (Modo Claro) -->
+                    <svg id="icon-sun" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 hidden dark:block text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                    </svg>
+                    <!-- Ícone Lua (Modo Escuro) -->
+                    <svg id="icon-moon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 block dark:hidden text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Grade Principal: Calculadora + Painel de Histórico -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            
+            <!-- SEÇÃO DA CALCULADORA (7 colunas no desktop) -->
+            <section aria-label="Calculadora" class="lg:col-span-7 bg-white/90 dark:bg-slate-900/90 glass-panel border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl shadow-slate-200/50 dark:shadow-black/40 flex flex-col justify-between">
+                
+                <!-- Visor Duplo -->
+                <div class="relative bg-slate-100/90 dark:bg-slate-950/90 border border-slate-200/80 dark:border-slate-800/90 rounded-2xl p-4 sm:p-5 mb-4 sm:mb-5 flex flex-col justify-end min-h-[124px] sm:min-h-[140px] shadow-inner overflow-hidden">
+                    
+                    <!-- Botão rápido de copiar resultado -->
+                    <button id="copy-btn" 
+                            type="button" 
+                            aria-label="Copiar resultado atual"
+                            title="Copiar resultado"
+                            class="absolute top-3 left-3 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 transition opacity-75 hover:opacity-100">
+                        <svg id="copy-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                        </svg>
+                        <svg id="check-icon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 hidden text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                    </button>
+
+                    <!-- Toast discreto de copiado -->
+                    <span id="copy-feedback" role="status" class="hidden absolute top-3.5 left-11 text-xs font-medium text-emerald-600 dark:text-emerald-400">
+                        Copiado!
+                    </span>
+
+                    <!-- Linha Superior: Expressão em andamento -->
+                    <div id="expression-display" 
+                         aria-label="Expressão matemática"
+                         class="w-full text-right font-mono text-sm sm:text-base text-slate-500 dark:text-slate-400 min-h-[24px] overflow-x-auto custom-scrollbar whitespace-nowrap pb-1 pl-8">
+                    </div>
+
+                    <!-- Linha Principal: Valor atual ou resultado -->
+                    <div id="main-display" 
+                         role="status" 
+                         aria-live="polite" 
+                         aria-atomic="true"
+                         class="w-full text-right font-mono font-bold tracking-tight text-slate-900 dark:text-white text-4xl sm:text-5xl leading-tight break-words transition-all duration-150">
+                        0
+                    </div>
+                </div>
+
+                <!-- Teclado Numérico e de Operações (Grade 4x5) -->
+                <div role="group" aria-label="Teclado da calculadora" class="grid grid-cols-4 gap-2.5 sm:gap-3">
+                    
+                    <!-- Linha 1: CE, C, Backspace, Divisão -->
+                    <button type="button" data-action="ce" aria-label="Limpar entrada atual (CE)"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-semibold text-base sm:text-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/70 dark:bg-rose-950/50 dark:hover:bg-rose-900/60 dark:text-rose-300 dark:border-rose-800/40 shadow-sm">
+                        CE
+                    </button>
+                    <button type="button" data-action="clear" aria-label="Limpar tudo (C)"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-semibold text-base sm:text-lg bg-rose-100/80 hover:bg-rose-200/80 text-rose-800 border border-rose-200 dark:bg-rose-900/60 dark:hover:bg-rose-800/70 dark:text-rose-200 dark:border-rose-700/50 shadow-sm">
+                        C
+                    </button>
+                    <button type="button" data-action="backspace" aria-label="Apagar último dígito"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-semibold text-base sm:text-lg bg-slate-200/80 hover:bg-slate-300/80 text-slate-700 border border-slate-300/60 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700/80 flex items-center justify-center shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/>
+                        </svg>
+                    </button>
+                    <button type="button" data-operator="÷" aria-label="Dividir"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-semibold text-xl sm:text-2xl bg-indigo-100/90 hover:bg-indigo-200/90 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/90 dark:text-indigo-300 dark:border-indigo-800/60 shadow-sm">
+                        ÷
+                    </button>
+
+                    <!-- Linha 2: 7, 8, 9, Multiplicação -->
+                    <button type="button" data-digit="7" aria-label="7"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        7
+                    </button>
+                    <button type="button" data-digit="8" aria-label="8"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        8
+                    </button>
+                    <button type="button" data-digit="9" aria-label="9"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        9
+                    </button>
+                    <button type="button" data-operator="×" aria-label="Multiplicar"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-semibold text-xl sm:text-2xl bg-indigo-100/90 hover:bg-indigo-200/90 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/90 dark:text-indigo-300 dark:border-indigo-800/60 shadow-sm">
+                        ×
+                    </button>
+
+                    <!-- Linha 3: 4, 5, 6, Subtração -->
+                    <button type="button" data-digit="4" aria-label="4"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        4
+                    </button>
+                    <button type="button" data-digit="5" aria-label="5"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        5
+                    </button>
+                    <button type="button" data-digit="6" aria-label="6"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        6
+                    </button>
+                    <button type="button" data-operator="−" aria-label="Subtrair"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-semibold text-xl sm:text-2xl bg-indigo-100/90 hover:bg-indigo-200/90 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/90 dark:text-indigo-300 dark:border-indigo-800/60 shadow-sm">
+                        −
+                    </button>
+
+                    <!-- Linha 4: 1, 2, 3, Adição -->
+                    <button type="button" data-digit="1" aria-label="1"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        1
+                    </button>
+                    <button type="button" data-digit="2" aria-label="2"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        2
+                    </button>
+                    <button type="button" data-digit="3" aria-label="3"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        3
+                    </button>
+                    <button type="button" data-operator="+" aria-label="Somar"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-semibold text-xl sm:text-2xl bg-indigo-100/90 hover:bg-indigo-200/90 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/80 dark:hover:bg-indigo-900/90 dark:text-indigo-300 dark:border-indigo-800/60 shadow-sm">
+                        +
+                    </button>
+
+                    <!-- Linha 5: +/-, 0, Vírgula Decimal, Porcentagem + Igualdade -->
+                    <button type="button" data-action="negate" aria-label="Alternar sinal positivo ou negativo"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-semibold text-base sm:text-lg bg-slate-200/70 hover:bg-slate-300/70 text-slate-800 border border-slate-300/60 dark:bg-slate-800/90 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700/70 shadow-sm">
+                        +/−
+                    </button>
+                    <button type="button" data-digit="0" aria-label="0"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-semibold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        0
+                    </button>
+                    <button type="button" data-action="decimal" aria-label="Separador decimal"
+                            class="calc-btn h-14 sm:h-16 rounded-2xl font-mono font-bold text-xl sm:text-2xl bg-slate-50 hover:bg-white text-slate-900 border border-slate-200/90 dark:bg-slate-800/60 dark:hover:bg-slate-800 dark:text-white dark:border-slate-700/60 shadow-sm">
+                        ,
+                    </button>
+                    <div class="grid grid-cols-2 gap-1.5 sm:gap-2">
+                        <button type="button" data-action="percent" aria-label="Porcentagem"
+                                class="calc-btn h-14 sm:h-16 rounded-2xl font-semibold text-base sm:text-lg bg-slate-200/70 hover:bg-slate-300/70 text-slate-800 border border-slate-300/60 dark:bg-slate-800/90 dark:hover:bg-slate-700 dark:text-slate-200 dark:border-slate-700/70 shadow-sm">
+                            %
+                        </button>
+                        <button type="button" data-action="equals" aria-label="Calcular resultado"
+                                class="calc-btn h-14 sm:h-16 rounded-2xl font-bold text-xl sm:text-2xl bg-indigo-600 hover:bg-indigo-500 text-white border border-indigo-500 shadow-md shadow-indigo-600/30">
+                            =
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SEÇÃO DE HISTÓRICO (5 colunas no desktop; expansível ou logo abaixo no mobile) -->
+            <aside id="history-panel" 
+                   aria-label="Histórico de cálculos"
+                   class="hidden lg:flex lg:col-span-5 bg-white/90 dark:bg-slate-900/90 glass-panel border border-slate-200/80 dark:border-slate-800 rounded-3xl p-4 sm:p-6 shadow-xl shadow-slate-200/50 dark:shadow-black/40 flex-col max-h-[540px]">
+                
+                <!-- Cabeçalho do Histórico -->
+                <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80 dark:border-slate-800">
+                    <div class="flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+                        </svg>
+                        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                            Histórico
+                        </h2>
+                    </div>
+
+                    <button id="clear-history-btn" 
+                            type="button" 
+                            aria-label="Limpar todo o histórico"
+                            class="hidden items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/60 transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                        </svg>
+                        <span>Limpar</span>
+                    </button>
+                </div>
+
+                <!-- Lista de Operações Salvas -->
+                <div id="history-list" class="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1">
+                    <!-- Preenchido dinamicamente via JavaScript -->
+                </div>
+
+                <!-- Estado Vazio do Histórico -->
+                <div id="history-empty" class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4">
+                    <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/>
+                        </svg>
+                    </div>
+                    <p class="text-sm font-medium text-slate-600 dark:text-slate-400">
+                        Nenhum cálculo ainda
+                    </p>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mt-1 max-w-[220px]">
+                        Suas operações aparecerão aqui. Clique em qualquer resultado para reutilizá-lo.
+                    </p>
+                </div>
+
+                <!-- Rodapé com Dica de Atalhos -->
+                <div class="pt-3 mt-3 border-t border-slate-200/80 dark:border-slate-800 text-[11px] text-slate-400 dark:text-slate-500 flex items-center justify-between">
+                    <span>Clique no item para reutilizar</span>
+                    <span class="font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-500 dark:text-slate-400">ESC = C</span>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- Lógica Completa da Calculadora -->
+    <script>
+        (function () {
+            'use strict';
+
+            /**
+             * ============================================================================
+             * 1. UTILITÁRIOS DE PRECISÃO NUMÉRICA E FORMATAÇÃO (PADRÃO BRASILEIRO)
+             * ============================================================================
+             */
+
+            // Corrige imprecisões clássicas de ponto flutuante IEEE 754 (ex: 0.1 + 0.2 = 0.3)
+            function cleanFloatingPoint(num) {
+                if (!Number.isFinite(num)) return num;
+                // Arredonda para 12 dígitos significativos para eliminar ruído binário
+                const cleaned = Number(num.toPrecision(12));
+                // Evita -0
+                return Object.is(cleaned, -0) ? 0 : cleaned;
+            }
+
+            // Formata um número puro (float ou string numérica com ponto) para exibição no padrão pt-BR
+            // Ex: "1250.5" -> "1.250,5" | "1250." -> "1.250," | "-0.05" -> "-0,05"
+            function formatNumberBR(rawInput) {
+                if (rawInput === null || rawInput === undefined || rawInput === '') return '0';
+                
+                const str = String(rawInput);
+
+                // Se for mensagem de erro textual, retorna direto
+                if (isNaN(Number(str)) && str !== '-' && !str.endsWith('.')) {
+                    return str;
+                }
+
+                // Trata notação científica para números extremamente grandes ou pequenos
+                const numericVal = Number(str);
+                if (!str.endsWith('.') && Number.isFinite(numericVal) && (Math.abs(numericVal) >= 1e15 || (Math.abs(numericVal) > 0 && Math.abs(numericVal) < 1e-9))) {
+                    return numericVal.toExponential(6).replace('.', ',');
+                }
+
+                const isNegative = str.startsWith('-');
+                const unsignedStr = isNegative ? str.slice(1) : str;
+                const parts = unsignedStr.split('.');
+                const integerPart = parts[0] || '0';
+                const decimalPart = parts[1];
+
+                // Insere pontos de milhar apenas na parte inteira
+                const formattedInteger = integerPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                const signPrefix = isNegative ? '-' : '';
+
+                if (parts.length > 1) {
+                    return `${signPrefix}${formattedInteger},${decimalPart}`;
+                }
+                return `${signPrefix}${formattedInteger}`;
+            }
+
+            /**
+             * ============================================================================
+             * 2. MOTOR MATEMÁTICO SEGURO (ALGORITMO SHUNTING-YARD + RPN)
+             * Respeita rigorosamente a precedência: (×, ÷) antes de (+, −)
+             * ============================================================================
+             */
+
+            const PRECEDENCE = {
+                '+': 1,
+                '−': 1,
+                '×': 2,
+                '÷': 2
+            };
+
+            function evaluateTokens(tokens) {
+                if (!tokens || tokens.length === 0) {
+                    return { ok: true, value: 0 };
+                }
+
+                // Passo 1: Converter infixo para Notação Polonesa Reversa (RPN) via Shunting-yard
+                const outputQueue = [];
+                const operatorStack = [];
+
+                for (let i = 0; i < tokens.length; i++) {
+                    const token = tokens[i];
+
+                    if (typeof token === 'number') {
+                        outputQueue.push(token);
+                    } else if (token in PRECEDENCE) {
+                        while (
+                            operatorStack.length > 0 &&
+                            PRECEDENCE[operatorStack[operatorStack.length - 1]] >= PRECEDENCE[token]
+                        ) {
+                            outputQueue.push(operatorStack.pop());
+                        }
+                        operatorStack.push(token);
+                    } else {
+                        return { ok: false, error: 'Operação inválida' };
+                    }
+                }
+
+                while (operatorStack.length > 0) {
+                    outputQueue.push(operatorStack.pop());
+                }
+
+                // Passo 2: Avaliar a fila RPN
+                const evalStack = [];
+
+                for (let i = 0; i < outputQueue.length; i++) {
+                    const token = outputQueue[i];
+
+                    if (typeof token === 'number') {
+                        evalStack.push(token);
+                    } else {
+                        if (evalStack.length < 2) {
+                            return { ok: false, error: 'Expressão inválida' };
+                        }
+                        const b = evalStack.pop();
+                        const a = evalStack.pop();
+                        let res = 0;
+
+                        switch (token) {
+                            case '+':
+                                res = a + b;
+                                break;
+                            case '−':
+                                res = a - b;
+                                break;
+                            case '×':
+                                res = a * b;
+                                break;
+                            case '÷':
+                                if (b === 0) {
+                                    return { ok: false, error: 'Divisão por zero não é permitida' };
+                                }
+                                res = a / b;
+                                break;
+                            default:
+                                return { ok: false, error: 'Operador desconhecido' };
+                        }
+
+                        res = cleanFloatingPoint(res);
+
+                        if (!Number.isFinite(res)) {
+                            return { ok: false, error: 'Resultado fora do limite' };
+                        }
+
+                        evalStack.push(res);
+                    }
+                }
+
+                if (evalStack.length !== 1) {
+                    return { ok: false, error: 'Expressão inválida' };
+                }
+
+                return { ok: true, value: cleanFloatingPoint(evalStack[0]) };
+            }
+
+            /**
+             * ============================================================================
+             * 3. GERENCIAMENTO DE ESTADO DA CALCULADORA
+             * ============================================================================
+             */
+
+            const MAX_DIGITS = 15;
+            const STORAGE_HISTORY_KEY = 'calc_br_history_v1';
+            const STORAGE_THEME_KEY = 'calc_br_theme_v1';
+
+            const state = {
+                tokens: [],             // Ex: [10, '+', 5, '×']
+                currentInput: '0',      // Número em edição (armazenado com '.' para decimal)
+                waitingForOperand: false, // True logo após pressionar um operador
+                justEvaluated: false,   // True logo após pressionar '='
+                lastExpressionStr: '',  // Expressão completa exibida após '='
+                errorMessage: null,     // Mensagem de erro ativa, se houver
+                history: []             // Lista de { id, expression, resultFormatted, rawResult }
+            };
+
+            // Referências do DOM
+            const expressionDisplay = document.getElementById('expression-display');
+            const mainDisplay = document.getElementById('main-display');
+            const historyList = document.getElementById('history-list');
+            const historyEmpty = document.getElementById('history-empty');
+            const clearHistoryBtn = document.getElementById('clear-history-btn');
+            const historyPanel = document.getElementById('history-panel');
+            const mobileHistoryToggle = document.getElementById('mobile-history-toggle');
+            const mobileHistoryBadge = document.getElementById('mobile-history-badge');
+            const themeToggleBtn = document.getElementById('theme-toggle');
+            const copyBtn = document.getElementById('copy-btn');
+            const copyIcon = document.getElementById('copy-icon');
+            const checkIcon = document.getElementById('check-icon');
+            const copyFeedback = document.getElementById('copy-feedback');
+
+            /**
+             * ============================================================================
+             * 4. ATUALIZAÇÃO DO VISOR E AJUSTE RESPONSIVO DE FONTE
+             * ============================================================================
+             */
+
+            function adjustMainDisplayFontSize(text, isError) {
+                mainDisplay.classList.remove(
+                    'text-4xl', 'sm:text-5xl',
+                    'text-3xl', 'sm:text-4xl',
+                    'text-2xl', 'sm:text-3xl',
+                    'text-lg', 'sm:text-xl',
+                    'text-rose-600', 'dark:text-rose-400',
+                    'text-slate-900', 'dark:text-white'
+                );
+
+                if (isError) {
+                    mainDisplay.classList.add('text-lg', 'sm:text-xl', 'text-rose-600', 'dark:text-rose-400');
+                    return;
+                }
+
+                mainDisplay.classList.add('text-slate-900', 'dark:text-white');
+
+                const len = text.length;
+                if (len <= 11) {
+                    mainDisplay.classList.add('text-4xl', 'sm:text-5xl');
+                } else if (len <= 15) {
+                    mainDisplay.classList.add('text-3xl', 'sm:text-4xl');
+                } else {
+                    mainDisplay.classList.add('text-2xl', 'sm:text-3xl');
+                }
+            }
+
+            function renderDisplay() {
+                // 1. Atualiza linha superior (expressão)
+                if (state.justEvaluated) {
+                    expressionDisplay.textContent = state.lastExpressionStr;
+                } else if (state.tokens.length > 0) {
+                    const formattedTokens = state.tokens.map(t => {
+                        if (typeof t === 'number') {
+                            const formatted = formatNumberBR(t);
+                            return t < 0 ? `(${formatted})` : formatted;
+                        }
+                        return t;
+                    });
+                    expressionDisplay.textContent = formattedTokens.join(' ');
+                } else {
+                    expressionDisplay.textContent = '';
+                }
+
+                // Mantém o scroll da expressão alinhado à direita
+                expressionDisplay.scrollLeft = expressionDisplay.scrollWidth;
+
+                // 2. Atualiza linha principal (valor atual ou erro)
+                if (state.errorMessage) {
+                    mainDisplay.textContent = state.errorMessage;
+                    adjustMainDisplayFontSize(state.errorMessage, true);
+                } else {
+                    const formattedMain = formatNumberBR(state.currentInput);
+                    mainDisplay.textContent = formattedMain;
+                    adjustMainDisplayFontSize(formattedMain, false);
+                }
+            }
+
+            /**
+             * ============================================================================
+             * 5. AÇÕES DA CALCULADORA
+             * ============================================================================
+             */
+
+            function resetErrorIfNeeded() {
+                if (state.errorMessage) {
+                    state.tokens = [];
+                    state.currentInput = '0';
+                    state.waitingForOperand = false;
+                    state.justEvaluated = false;
+                    state.lastExpressionStr = '';
+                    state.errorMessage = null;
+                }
+            }
+
+            function inputDigit(digit) {
+                resetErrorIfNeeded();
+
+                if (state.justEvaluated) {
+                    // Inicia um novo cálculo limpo ao digitar um número após '='
+                    state.tokens = [];
+                    state.currentInput = digit;
+                    state.justEvaluated = false;
+                    state.lastExpressionStr = '';
+                    renderDisplay();
+                    return;
+                }
+
+                if (state.waitingForOperand) {
+                    state.currentInput = digit;
+                    state.waitingForOperand = false;
+                    renderDisplay();
+                    return;
+                }
+
+                // Conta apenas os dígitos (ignorando sinal '-' e ponto '.')
+                const digitCount = state.currentInput.replace(/[^0-9]/g, '').length;
+                if (digitCount >= MAX_DIGITS) return;
+
+                if (state.currentInput === '0') {
+                    state.currentInput = digit;
+                } else if (state.currentInput === '-0') {
+                    state.currentInput = '-' + digit;
+                } else {
+                    state.currentInput += digit;
+                }
+
+                renderDisplay();
+            }
+
+            function inputDecimal() {
+                resetErrorIfNeeded();
+
+                if (state.justEvaluated) {
+                    state.tokens = [];
+                    state.currentInput = '0.';
+                    state.justEvaluated = false;
+                    state.lastExpressionStr = '';
+                    renderDisplay();
+                    return;
+                }
+
+                if (state.waitingForOperand) {
+                    state.currentInput = '0.';
+                    state.waitingForOperand = false;
+                    renderDisplay();
+                    return;
+                }
+
+                // Impede múltiplos separadores decimais no mesmo número
+                if (!state.currentInput.includes('.')) {
+                    state.currentInput += '.';
+                    renderDisplay();
+                }
+            }
+
+            function toggleSign() {
+                resetErrorIfNeeded();
+
+                if (state.waitingForOperand) {
+                    state.currentInput = '-0';
+                    state.waitingForOperand = false;
+                    renderDisplay();
+                    return;
+                }
+
+                if (state.justEvaluated) {
+                    state.tokens = [];
+                    state.justEvaluated = false;
+                    state.lastExpressionStr = '';
+                }
+
+                if (state.currentInput === '0') return;
+
+                if (state.currentInput.startsWith('-')) {
+                    state.currentInput = state.currentInput.slice(1);
+                } else {
+                    state.currentInput = '-' + state.currentInput;
+                }
+
+                renderDisplay();
+            }
+
+            function applyPercentage() {
+                resetErrorIfNeeded();
+
+                const currentVal = parseFloat(state.currentInput);
+                if (isNaN(currentVal)) return;
+
+                let percentResult = 0;
+
+                // Comportamento intuitivo:
+                // Se houver uma soma ou subtração pendente (ex: 200 + 10%), calcula 10% do subtotal anterior (200 * 0.10 = 20)
+                // Caso contrário (ex: 50% ou 200 × 10%), converte para fração decimal (currentVal / 100)
+                if (state.tokens.length >= 2 && !state.waitingForOperand) {
+                    const lastOperator = state.tokens[state.tokens.length - 1];
+                    if (lastOperator === '+' || lastOperator === '−') {
+                        const baseEval = evaluateTokens(state.tokens.slice(0, -1));
+                        if (baseEval.ok) {
+                            percentResult = cleanFloatingPoint(baseEval.value * (currentVal / 100));
+                        } else {
+                            percentResult = cleanFloatingPoint(currentVal / 100);
+                        }
+                    } else {
+                        percentResult = cleanFloatingPoint(currentVal / 100);
+                    }
+                } else {
+                    percentResult = cleanFloatingPoint(currentVal / 100);
+                }
+
+                if (state.justEvaluated) {
+                    state.tokens = [];
+                    state.justEvaluated = false;
+                    state.lastExpressionStr = '';
+                }
+
+                state.currentInput = String(percentResult);
+                state.waitingForOperand = false;
+                renderDisplay();
+            }
+
+            function inputOperator(operator) {
+                // Se houver erro ativo, não permite encadear operador
+                if (state.errorMessage) return;
+
+                // Cálculo contínuo: após '=', usa o resultado atual como primeiro operando da nova operação
+                if (state.justEvaluated) {
+                    const prevResult = parseFloat(state.currentInput);
+                    state.tokens = [prevResult, operator];
+                    state.waitingForOperand = true;
+                    state.justEvaluated = false;
+                    state.lastExpressionStr = '';
+                    renderDisplay();
+                    return;
+                }
+
+                // Se o usuário acabou de digitar um operador e pressionou outro, substitui o operador
+                if (state.waitingForOperand && state.tokens.length > 0) {
+                    state.tokens[state.tokens.length - 1] = operator;
+                    renderDisplay();
+                    return;
+                }
+
+                const numericValue = parseFloat(state.currentInput);
+                if (isNaN(numericValue)) {
+                    state.errorMessage = 'Operação inválida';
+                    renderDisplay();
+                    return;
+                }
+
+                state.tokens.push(cleanFloatingPoint(numericValue), operator);
+                state.waitingForOperand = true;
+                renderDisplay();
+            }
+
+            function calculateResult() {
+                if (state.errorMessage) return;
+
+                // Se pressionar '=' logo após um número isolado sem operadores pendentes
+                if (state.tokens.length === 0) {
+                    const val = cleanFloatingPoint(parseFloat(state.currentInput));
+                    state.currentInput = String(val);
+                    state.lastExpressionStr = `${formatNumberBR(val)} =`;
+                    state.justEvaluated = true;
+                    renderDisplay();
+                    return;
+                }
+
+                // Monta a lista final de tokens (se estava aguardando operando, ignora o operador sobrando no final)
+                const finalTokens = [...state.tokens];
+                if (state.waitingForOperand) {
+                    finalTokens.pop();
+                } else {
+                    const lastNum = parseFloat(state.currentInput);
+                    if (isNaN(lastNum)) {
+                        state.errorMessage = 'Expressão inválida';
+                        renderDisplay();
+                        return;
+                    }
+                    finalTokens.push(cleanFloatingPoint(lastNum));
+                }
+
+                if (finalTokens.length === 0) return;
+
+                // Constrói a string legível da expressão para o visor e histórico
+                const formattedExpr = finalTokens.map(t => {
+                    if (typeof t === 'number') {
+                        const fmt = formatNumberBR(t);
+                        return t < 0 ? `(${fmt})` : fmt;
+                    }
+                    return t;
+                }).join(' ') + ' =';
+
+                // Avalia respeitando a ordem matemática
+                const evaluation = evaluateTokens(finalTokens);
+
+                if (!evaluation.ok) {
+                    state.errorMessage = evaluation.error;
+                    state.tokens = [];
+                    state.waitingForOperand = false;
+                    state.justEvaluated = false;
+                    renderDisplay();
+                    return;
+                }
+
+                const resultStr = String(evaluation.value);
+                const formattedResult = formatNumberBR(resultStr);
+
+                // Salva no histórico apenas se houve uma operação real (pelo menos 3 tokens: num op num)
+                if (finalTokens.length >= 3) {
+                    addHistoryItem(formattedExpr, formattedResult, resultStr);
+                }
+
+                state.lastExpressionStr = formattedExpr;
+                state.currentInput = resultStr;
+                state.tokens = [];
+                state.waitingForOperand = false;
+                state.justEvaluated = true;
+
+                renderDisplay();
+            }
+
+            function clearAll() {
+                state.tokens = [];
+                state.currentInput = '0';
+                state.waitingForOperand = false;
+                state.justEvaluated = false;
+                state.lastExpressionStr = '';
+                state.errorMessage = null;
+                renderDisplay();
+            }
+
+            function clearEntry() {
+                if (state.errorMessage || state.justEvaluated) {
+                    clearAll();
+                    return;
+                }
+                state.currentInput = '0';
+                renderDisplay();
+            }
+
+            function backspace() {
+                if (state.errorMessage) {
+                    clearAll();
+                    return;
+                }
+
+                if (state.justEvaluated) {
+                    // Limpa a expressão superior, mas permite editar o resultado atual
+                    state.lastExpressionStr = '';
+                    state.justEvaluated = false;
+                }
+
+                if (state.waitingForOperand) return;
+
+                if (state.currentInput.length <= 1 || (state.currentInput.length === 2 && state.currentInput.startsWith('-'))) {
+                    state.currentInput = '0';
+                } else {
+                    state.currentInput = state.currentInput.slice(0, -1);
+                }
+
+                renderDisplay();
+            }
+
+            /**
+             * ============================================================================
+             * 6. HISTÓRICO PERSISTENTE (LOCALSTORAGE)
+             * ============================================================================
+             */
+
+            function loadHistory() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_HISTORY_KEY);
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        if (Array.isArray(parsed)) {
+                            state.history = parsed;
+                        }
+                    }
+                } catch (e) {
+                    state.history = [];
+                }
+                renderHistory();
+            }
+
+            function saveHistory() {
+                try {
+                    localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(state.history));
+                } catch (e) {
+                    // Ignora falhas de quota de armazenamento
+                }
+            }
+
+            function addHistoryItem(expression, resultFormatted, rawResult) {
+                const newItem = {
+                    id: Date.now() + Math.random().toString(36).substring(2, 6),
+                    expression,
+                    resultFormatted,
+                    rawResult
+                };
+
+                // Mantém no máximo os 30 cálculos mais recentes
+                state.history.unshift(newItem);
+                if (state.history.length > 30) {
+                    state.history.pop();
+                }
+
+                saveHistory();
+                renderHistory();
+            }
+
+            function clearHistory() {
+                state.history = [];
+                saveHistory();
+                renderHistory();
+            }
+
+            function reuseHistoryValue(rawResult) {
+                resetErrorIfNeeded();
+
+                if (state.justEvaluated) {
+                    state.tokens = [];
+                    state.justEvaluated = false;
+                    state.lastExpressionStr = '';
+                }
+
+                state.currentInput = String(rawResult);
+                state.waitingForOperand = false;
+                renderDisplay();
+            }
+
+            function renderHistory() {
+                const count = state.history.length;
+
+                // Atualiza badge mobile
+                if (count > 0) {
+                    mobileHistoryBadge.textContent = count;
+                    mobileHistoryBadge.classList.remove('hidden');
+                    clearHistoryBtn.classList.remove('hidden');
+                    clearHistoryBtn.classList.add('flex');
+                    historyEmpty.classList.add('hidden');
+                    historyList.classList.remove('hidden');
+                } else {
+                    mobileHistoryBadge.classList.add('hidden');
+                    clearHistoryBtn.classList.add('hidden');
+                    clearHistoryBtn.classList.remove('flex');
+                    historyEmpty.classList.remove('hidden');
+                    historyList.classList.add('hidden');
+                }
+
+                historyList.innerHTML = '';
+
+                state.history.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'w-full text-right p-3 rounded-2xl bg-slate-50/90 hover:bg-indigo-50/80 dark:bg-slate-800/50 dark:hover:bg-indigo-950/40 border border-slate-200/70 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700/70 transition group focus-visible:outline-indigo-500';
+                    btn.setAttribute('aria-label', `Reutilizar resultado ${item.resultFormatted} da operação ${item.expression}`);
+
+                    const exprEl = document.createElement('div');
+                    exprEl.className = 'font-mono text-xs text-slate-500 dark:text-slate-400 truncate';
+                    exprEl.textContent = item.expression;
+
+                    const resEl = document.createElement('div');
+                    resEl.className = 'font-mono text-lg font-bold text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 mt-0.5 truncate';
+                    resEl.textContent = item.resultFormatted;
+
+                    btn.appendChild(exprEl);
+                    btn.appendChild(resEl);
+
+                    btn.addEventListener('click', () => {
+                        reuseHistoryValue(item.rawResult);
+                    });
+
+                    historyList.appendChild(btn);
+                });
+            }
+
+            /**
+             * ============================================================================
+             * 7. TEMA CLARO / ESCURO, COPIAR E INTERAÇÕES DO USUÁRIO
+             * ============================================================================
+             */
+
+            function initTheme() {
+                try {
+                    const savedTheme = localStorage.getItem(STORAGE_THEME_KEY);
+                    if (savedTheme === 'light') {
+                        document.documentElement.classList.remove('dark');
+                    } else if (savedTheme === 'dark') {
+                        document.documentElement.classList.add('dark');
+                    } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
+                        document.documentElement.classList.remove('dark');
+                    }
+                } catch (e) {
+                    // Mantém padrão dark
+                }
+            }
+
+            themeToggleBtn.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                try {
+                    localStorage.setItem(STORAGE_THEME_KEY, isDark ? 'dark' : 'light');
+                } catch (e) {}
+            });
+
+            // Toggle do painel de histórico em dispositivos móveis
+            mobileHistoryToggle.addEventListener('click', () => {
+                const isHidden = historyPanel.classList.contains('hidden');
+                if (isHidden) {
+                    historyPanel.classList.remove('hidden');
+                    historyPanel.classList.add('flex');
+                    mobileHistoryToggle.setAttribute('aria-expanded', 'true');
+                    historyPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                } else {
+                    historyPanel.classList.add('hidden');
+                    historyPanel.classList.remove('flex');
+                    mobileHistoryToggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            clearHistoryBtn.addEventListener('click', clearHistory);
+
+            // Copiar resultado para área de transferência
+            copyBtn.addEventListener('click', () => {
+                const textToCopy = mainDisplay.textContent || '0';
+                const tempInput = document.createElement('textarea');
+                tempInput.value = textToCopy;
+                tempInput.style.position = 'fixed';
+                tempInput.style.opacity = '0';
+                document.body.appendChild(tempInput);
+                tempInput.select();
+
+                try {
+                    document.execCommand('copy');
+                    copyIcon.classList.add('hidden');
+                    checkIcon.classList.remove('hidden');
+                    copyFeedback.classList.remove('hidden');
+
+                    setTimeout(() => {
+                        copyIcon.classList.remove('hidden');
+                        checkIcon.classList.add('hidden');
+                        copyFeedback.classList.add('hidden');
+                    }, 1600);
+                } catch (err) {
+                    // Falha silenciosa se bloqueado
+                } finally {
+                    document.body.removeChild(tempInput);
+                }
+            });
+
+            // Delegação de eventos de clique nos botões da calculadora
+            document.querySelectorAll('.calc-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const digit = btn.getAttribute('data-digit');
+                    const operator = btn.getAttribute('data-operator');
+                    const action = btn.getAttribute('data-action');
+
+                    if (digit !== null) {
+                        inputDigit(digit);
+                    } else if (operator !== null) {
+                        inputOperator(operator);
+                    } else if (action !== null) {
+                        switch (action) {
+                            case 'decimal': inputDecimal(); break;
+                            case 'negate': toggleSign(); break;
+                            case 'percent': applyPercentage(); break;
+                            case 'equals': calculateResult(); break;
+                            case 'clear': clearAll(); break;
+                            case 'ce': clearEntry(); break;
+                            case 'backspace': backspace(); break;
+                        }
+                    }
+                });
+            });
+
+            /**
+             * ============================================================================
+             * 8. SUPORTE COMPLETO AO TECLADO FÍSICO COM FEEDBACK VISUAL
+             * ============================================================================
+             */
+
+            function triggerVisualPress(selector) {
+                const btn = document.querySelector(selector);
+                if (!btn) return;
+                btn.classList.add('is-pressed');
+                setTimeout(() => {
+                    btn.classList.remove('is-pressed');
+                }, 120);
+            }
+
+            document.addEventListener('keydown', (event) => {
+                // Ignora atalhos quando Ctrl, Alt ou Meta estiverem pressionados (ex: Ctrl+C, Ctrl+R)
+                if (event.ctrlKey || event.altKey || event.metaKey) return;
+
+                const key = event.key;
+
+                // Números 0-9
+                if (/^[0-9]$/.test(key)) {
+                    event.preventDefault();
+                    inputDigit(key);
+                    triggerVisualPress(`[data-digit="${key}"]`);
+                    return;
+                }
+
+                // Separador decimal (. ou ,)
+                if (key === ',' || key === '.') {
+                    event.preventDefault();
+                    inputDecimal();
+                    triggerVisualPress('[data-action="decimal"]');
+                    return;
+                }
+
+                // Operadores matemáticos
+                if (key === '+') {
+                    event.preventDefault();
+                    inputOperator('+');
+                    triggerVisualPress('[data-operator="+"]');
+                    return;
+                }
+
+                if (key === '-') {
+                    event.preventDefault();
+                    inputOperator('−');
+                    triggerVisualPress('[data-operator="−"]');
+                    return;
+                }
+
+                if (key === '*' || key === 'x' || key === 'X') {
+                    event.preventDefault();
+                    inputOperator('×');
+                    triggerVisualPress('[data-operator="×"]');
+                    return;
+                }
+
+                if (key === '/') {
+                    event.preventDefault();
+                    inputOperator('÷');
+                    triggerVisualPress('[data-operator="÷"]');
+                    return;
+                }
+
+                // Porcentagem
+                if (key === '%') {
+                    event.preventDefault();
+                    applyPercentage();
+                    triggerVisualPress('[data-action="percent"]');
+                    return;
+                }
+
+                // Igualdade (Enter ou =)
+                if (key === 'Enter' || key === '=') {
+                    event.preventDefault();
+                    calculateResult();
+                    triggerVisualPress('[data-action="equals"]');
+                    return;
+                }
+
+                // Apagar último dígito (Backspace)
+                if (key === 'Backspace') {
+                    event.preventDefault();
+                    backspace();
+                    triggerVisualPress('[data-action="backspace"]');
+                    return;
+                }
+
+                // Limpar entrada atual (Delete)
+                if (key === 'Delete') {
+                    event.preventDefault();
+                    clearEntry();
+                    triggerVisualPress('[data-action="ce"]');
+                    return;
+                }
+
+                // Limpar tudo (Escape ou c/C)
+                if (key === 'Escape' || key === 'c' || key === 'C') {
+                    event.preventDefault();
+                    clearAll();
+                    triggerVisualPress('[data-action="clear"]');
+                    return;
+                }
+            });
+
+            // Inicialização da aplicação
+            initTheme();
+            loadHistory();
+            renderDisplay();
+        })();
+    </script>
+</body>
+</html>
